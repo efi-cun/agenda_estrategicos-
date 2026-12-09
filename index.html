@@ -465,10 +465,7 @@
 
     /* Day Stage Pills */
     .stages-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-bottom: 22px;
+      display: none !important;
     }
     .stage-card {
       background: var(--card-bg);
@@ -744,7 +741,25 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      transition: transform 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .kanban-card[draggable="true"] {
+      cursor: grab;
+    }
+    .kanban-card[draggable="true"]:active {
+      cursor: grabbing;
+    }
+    .kanban-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    .kanban-col.drag-over {
+      background: #dcebe0;
+      outline: 2px dashed var(--cun-green);
+      outline-offset: -4px;
+    }
+    body.guest-mode .kanban-card {
+      cursor: default;
     }
     .kanban-card:hover {
       transform: translateY(-2px);
@@ -901,6 +916,11 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    .req-star {
+      color: var(--red);
+      font-weight: 800;
+      margin-left: 2px;
+    }
     .form-group input, .form-group select, .form-group textarea {
       width: 100%;
       padding: 10px 12px;
@@ -968,7 +988,7 @@
     /* Print Styles */
     @media print {
       body { background: #ffffff; color: #000000; font-size: 12pt; }
-      .hero, .controls-bar, .top-actions, .session-actions, .stages-grid, .validation-box, dialog, .toast {
+      .hero, .controls-bar, .top-actions, .session-actions, .stages-grid, .validation-box, #viewKanbanContent, dialog, .toast {
         display: none !important;
       }
       .print-header {
@@ -1036,6 +1056,7 @@
     body.guest-mode #btnNewActivity,
     body.guest-mode #btnToolsModal,
     body.guest-mode #btnShareExec,
+    body.guest-mode #btnEditCurrentExec,
     body.guest-mode #cloudStatusBtn,
     body.guest-mode .session-actions {
       display: none !important;
@@ -1084,15 +1105,15 @@
 
       <!-- Executive Switcher & Top Actions -->
       <div class="top-actions">
-        <!-- Cloud Status Pill -->
-        <div class="cloud-pill" id="cloudStatusBtn" title="Ver estado de conexión con Supabase">
+        <!-- Cloud Status Pill (oculto por solicitud) -->
+        <div class="cloud-pill" id="cloudStatusBtn" title="Estado de conexión con Supabase" style="display:none;">
           <span class="cloud-dot" id="cloudDot"></span>
           <span id="cloudLabel">Supabase: Verificando...</span>
         </div>
 
         <!-- Executive Selector -->
         <div class="exec-selector-bar">
-          <div class="exec-avatar-pill" id="headerAvatar">AR</div>
+          <div class="exec-avatar-pill" id="headerAvatar">--</div>
           <select id="executiveSelect" class="exec-select" aria-label="Seleccionar Ejecutivo">
             <!-- Populated via JS -->
           </select>
@@ -1109,7 +1130,7 @@
         </button>
 
         <!-- Tools Dropdown Trigger -->
-        <button class="btn btn-ghost btn-sm" id="btnToolsModal" title="Opciones de exportación y respaldo">
+        <button class="btn btn-ghost btn-sm" id="btnToolsModal" title="Opciones de exportación y respaldo" style="display:none;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           Exportar &amp; Nube
         </button>
@@ -1133,20 +1154,20 @@
     <div class="hero-content">
       <div class="hero-info">
         <div class="eyebrow">Ruta Estratégica Institucional &bull; CUN 2026</div>
-        <h1 id="heroExecName">Ana María Rey</h1>
+        <h1 id="heroExecName">Cargando agenda...</h1>
         <div class="exec-title">
-          <strong id="heroExecRole">Líder de Capital Social</strong>
+          <strong id="heroExecRole">Directivo CUN</strong>
           <span style="opacity:0.6">&bull;</span>
-          <span id="heroExecArea">Dirección de Capital Social</span>
+          <span id="heroExecArea">Corporación Unificada Nacional</span>
         </div>
         <div class="exec-meta-tags">
           <span class="meta-tag" id="tagEmail">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            <span id="metaEmail">ana_rey@cun.edu.co</span>
+            <span id="metaEmail">---</span>
           </span>
           <span class="meta-tag" id="tagDate">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <span id="metaDate">Ingreso: 19 de Octubre 2026</span>
+            <span id="metaDate">---</span>
           </span>
           <button class="btn btn-ghost btn-sm" id="btnEditCurrentExec" style="border-radius:50px; padding:4px 12px; font-size:11px;">
             ✏️ Editar Perfil
@@ -1205,10 +1226,6 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
           Tablero Kanban
         </button>
-        <button class="view-tab" data-view="weekly" id="tabWeekly">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Semanal
-        </button>
       </div>
 
       <!-- Filters -->
@@ -1261,11 +1278,6 @@
       <!-- 4 Columns populated via JS -->
     </div>
 
-    <!-- VIEW 3: Weekly View -->
-    <div id="viewWeeklyContent" class="weekly-grid" style="display:none;">
-      <!-- 5 Days populated via JS -->
-    </div>
-
     <!-- Validation & Time Conflict Detection -->
     <section class="validation-box">
       <div class="validation-title">
@@ -1304,30 +1316,20 @@
     <form id="formActivity" class="dialog-body">
       <input type="hidden" id="actId">
       <div class="form-grid">
-        <div class="form-group">
-          <label>Día de la Ruta</label>
-          <select id="actDay" required>
-            <option value="1">Día 1 - Lunes</option>
-            <option value="2">Día 2 - Martes</option>
-            <option value="3">Día 3 - Miércoles</option>
-            <option value="4">Día 4 - Jueves</option>
-            <option value="5">Día 5 - Viernes</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Fecha</label>
+        <div class="form-group form-full">
+          <label>Fecha <span class="req-star">*</span></label>
           <input type="date" id="actDate" required>
         </div>
         <div class="form-group">
-          <label>Hora Inicio (HH:MM)</label>
+          <label>Hora Inicio (HH:MM) <span class="req-star">*</span></label>
           <input type="time" id="actStart" required>
         </div>
         <div class="form-group">
-          <label>Hora Fin (HH:MM)</label>
+          <label>Hora Fin (HH:MM) <span class="req-star">*</span></label>
           <input type="time" id="actEnd" required>
         </div>
         <div class="form-group form-full">
-          <label>Título de la Actividad / Reunión</label>
+          <label>Título de la Actividad / Reunión <span class="req-star">*</span></label>
           <input type="text" id="actTitle" placeholder="Ej. Bienvenida e Identidad CUN" required>
         </div>
         <div class="form-group form-full">
@@ -1391,23 +1393,23 @@
       <input type="hidden" id="execId">
       <div class="form-grid">
         <div class="form-group form-full">
-          <label>Nombre Completo del Directivo</label>
+          <label>Nombre Completo del Directivo <span class="req-star">*</span></label>
           <input type="text" id="execName" placeholder="Ej. Paula Osorio" required>
         </div>
         <div class="form-group">
-          <label>Cargo / Rol Institucional</label>
+          <label>Cargo / Rol Institucional <span class="req-star">*</span></label>
           <input type="text" id="execRole" placeholder="Ej. Líder de Identidad CUN" required>
         </div>
         <div class="form-group">
-          <label>Área / Dirección</label>
+          <label>Área / Dirección <span class="req-star">*</span></label>
           <input type="text" id="execArea" placeholder="Ej. Escuela de Formación Interna" required>
         </div>
         <div class="form-group">
-          <label>Correo Electrónico CUN</label>
+          <label>Correo Electrónico CUN <span class="req-star">*</span></label>
           <input type="email" id="execEmail" placeholder="ejemplo@cun.edu.co" required>
         </div>
         <div class="form-group">
-          <label>Fecha de Inicio / Ingreso</label>
+          <label>Fecha de Inicio / Ingreso <span class="req-star">*</span></label>
           <input type="date" id="execEntryDate" required>
         </div>
         <div class="form-group form-full" id="templateSelectionGroup">
@@ -1591,22 +1593,25 @@
 
     // 2. Constants & Configuration
     const LOCAL_STORAGE_KEY = 'cun_executive_agendas_v2';
+    const GUEST_STORAGE_KEY_PREFIX = 'cun_guest_agenda_';
     const DAYS_CONFIG = {
-      1: { name: 'Lunes', label: 'Lunes 19 de octubre', date: '19 OCT', theme: 'Identidad y Transformación', desc: 'Conexión con la cultura CUN y tecnología' },
-      2: { name: 'Martes', label: 'Martes 20 de octubre', date: '20 OCT', theme: 'Producto Académico y Gobierno', desc: 'Contexto de producto, créditos y junta' },
-      3: { name: 'Miércoles', label: 'Miércoles 21 de octubre', date: '21 OCT', theme: 'Conexiones Estratégicas', desc: 'Articulación institucional con vicerrectorías' },
-      4: { name: 'Jueves', label: 'Jueves 22 de octubre', date: '22 OCT', theme: 'Inmersión en Operaciones', desc: 'Relacionamiento de equipo y evaluación' },
-      5: { name: 'Viernes', label: 'Viernes 23 de octubre', date: '23 OCT', theme: 'Cierre y Planeación', desc: 'Consolidación de acuerdos y próximos pasos' }
+      1: { name: 'Lunes', label: 'Lunes 19 de octubre', date: '19/10/2026', theme: 'Identidad y Transformación', desc: 'Conexión con la cultura CUN y tecnología' },
+      2: { name: 'Martes', label: 'Martes 20 de octubre', date: '20/10/2026', theme: 'Producto Académico y Gobierno', desc: 'Contexto de producto, créditos y junta' },
+      3: { name: 'Miércoles', label: 'Miércoles 21 de octubre', date: '21/10/2026', theme: 'Conexiones Estratégicas', desc: 'Articulación institucional con vicerrectorías' },
+      4: { name: 'Jueves', label: 'Jueves 22 de octubre', date: '22/10/2026', theme: 'Inmersión en Operaciones', desc: 'Relacionamiento de equipo y evaluación' },
+      5: { name: 'Viernes', label: 'Viernes 23 de octubre', date: '23/10/2026', theme: 'Cierre y Planeación', desc: 'Consolidación de acuerdos y próximos pasos' }
     };
 
     // 3. Application State
     let db = null;
     let selectedDay = 0; // 0 = all
-    let activeView = 'timeline'; // 'timeline' | 'kanban' | 'weekly'
+    let activeView = 'timeline'; // 'timeline' | 'kanban'
     let editingActivityId = null;
     let editingExecutiveId = null;
     let isGuestMode = false;
     let lockedExecutiveId = null;
+    let requestedExecParam = null;
+    let draggedActivityId = null;
 
     // Helper DOM
     const $ = id => document.getElementById(id);
@@ -1622,6 +1627,19 @@
     // 4. Persistence & Cloud Sync
     function saveLocal() {
       try {
+        if (isGuestMode) {
+          if (lockedExecutiveId && db && db.executives) {
+            const guestExec = db.executives.find(x => x.id === lockedExecutiveId);
+            if (guestExec) {
+              localStorage.setItem(GUEST_STORAGE_KEY_PREFIX + lockedExecutiveId, JSON.stringify({
+                version: db.version || '2.0',
+                activeExecutiveId: guestExec.id,
+                executives: [guestExec]
+              }));
+            }
+          }
+          return;
+        }
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(db));
       } catch (err) {
         console.error('Error saving to localStorage:', err);
@@ -1629,6 +1647,21 @@
     }
 
     function loadState() {
+      if (requestedExecParam) {
+        const guestKey = GUEST_STORAGE_KEY_PREFIX + requestedExecParam;
+        const guestStored = localStorage.getItem(guestKey);
+        if (guestStored) {
+          try {
+            const parsedGuest = JSON.parse(guestStored);
+            if (parsedGuest && parsedGuest.executives && parsedGuest.executives.length) {
+              db = parsedGuest;
+              return;
+            }
+          } catch (e) {
+            console.warn('Guest localStorage parse error');
+          }
+        }
+      }
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (stored) {
         try {
@@ -1640,7 +1673,9 @@
       if (!db || !db.executives || !db.executives.length) {
         const seedEl = $('cun-seed-data');
         db = JSON.parse(seedEl.textContent);
-        saveLocal();
+        if (!isGuestMode) {
+          saveLocal();
+        }
       }
     }
 
@@ -1833,11 +1868,26 @@
         });
 
         if (cloudExecs.length) {
-          db.executives = cloudExecs;
-          if (lockedExecutiveId && db.executives.some(x => x.id === lockedExecutiveId)) {
-            db.activeExecutiveId = lockedExecutiveId;
-          } else if (!db.executives.find(x => x.id === db.activeExecutiveId)) {
-            db.activeExecutiveId = db.executives[0].id;
+          if (requestedExecParam) {
+            const matched = findExecutiveByParam(cloudExecs, requestedExecParam);
+            if (!matched) {
+              if (isGuestMode) {
+                renderSharePendingOrError('Agenda no encontrada', 'El enlace compartido no corresponde a un directivo sincronizado en la nube.');
+                return;
+              }
+              db.executives = cloudExecs;
+            } else {
+              lockedExecutiveId = matched.id;
+              db.activeExecutiveId = matched.id;
+              db.executives = isGuestMode ? [matched] : cloudExecs;
+            }
+          } else {
+            db.executives = cloudExecs;
+            if (lockedExecutiveId && db.executives.some(x => x.id === lockedExecutiveId)) {
+              db.activeExecutiveId = lockedExecutiveId;
+            } else if (!db.executives.find(x => x.id === db.activeExecutiveId)) {
+              db.activeExecutiveId = db.executives[0].id;
+            }
           }
           saveLocal();
           render();
@@ -1847,31 +1897,64 @@
       }
     }
 
-    
+    function findExecutiveByParam(executives, rawParam) {
+      if (!rawParam || !executives || !executives.length) return null;
+      const term = rawParam.trim().toLowerCase();
+      return (
+        executives.find(e => (e.id || '').toLowerCase() === term) ||
+        executives.find(e => (e.email || '').toLowerCase() === term) ||
+        executives.find(e =>
+          (e.id || '').toLowerCase().includes(term) ||
+          (e.email || '').toLowerCase().includes(term) ||
+          (e.name || '').toLowerCase().includes(term)
+        ) ||
+        null
+      );
+    }
+
+    function renderSharePendingOrError(title, subtitle) {
+      $('headerAvatar').textContent = '--';
+      $('heroExecName').textContent = title;
+      $('heroExecRole').textContent = 'Agenda Compartida';
+      $('heroExecArea').textContent = subtitle;
+      $('metaEmail').textContent = '---';
+      $('metaDate').textContent = '---';
+      $('viewTimelineContent').innerHTML = `
+        <div style="background:#fff; border:1px dashed var(--border-color); border-radius:12px; padding:40px; text-align:center; color:var(--text-muted);">
+          <p style="font-weight:700; font-size:15px;">${escapeHtml(title)}</p>
+          <p style="font-size:13px; margin-top:6px;">${escapeHtml(subtitle)}</p>
+        </div>
+      `;
+    }
+
     // Guest & URL Param Handling
-    function checkUrlParams() {
+    function parseUrlParams() {
       const urlParams = new URLSearchParams(window.location.search);
       const reqExec = urlParams.get('exec') || urlParams.get('id');
       const reqView = urlParams.get('view');
       const reqMode = urlParams.get('mode');
 
       if (reqExec) {
-        const term = reqExec.toLowerCase();
-        const found = db.executives.find(e => 
-          e.id.toLowerCase() === term || 
-          e.id.toLowerCase().includes(term) || 
-          (e.email && e.email.toLowerCase().includes(term)) ||
-          e.name.toLowerCase().includes(term)
-        );
-        if (found) {
-          db.activeExecutiveId = found.id;
-          lockedExecutiveId = found.id;
-        }
+        requestedExecParam = reqExec.trim();
         if (reqView === 'guest' || reqView === 'only' || reqMode !== 'admin') {
           isGuestMode = true;
           document.body.classList.add('guest-mode');
         }
       }
+    }
+
+    function applyRequestedExecutiveLocally() {
+      if (!requestedExecParam || !db || !db.executives) return false;
+      const found = findExecutiveByParam(db.executives, requestedExecParam);
+      if (found) {
+        lockedExecutiveId = found.id;
+        db.activeExecutiveId = found.id;
+        if (isGuestMode) {
+          db.executives = [found];
+        }
+        return true;
+      }
+      return false;
     }
 
     // Realtime Synchronization via Supabase & Polling
@@ -1901,12 +1984,18 @@
       setInterval(async () => {
         if (isCloudConnected) {
           await syncFromCloud();
+        } else {
+          await checkCloudConnection();
         }
       }, 12000);
 
       // Instant refresh on window focus
       window.addEventListener('focus', () => {
-        if (isCloudConnected) syncFromCloud();
+        if (isCloudConnected) {
+          syncFromCloud();
+        } else {
+          checkCloudConnection();
+        }
       });
     }
 
@@ -1928,7 +2017,32 @@
       showToast(`Cambiado a directivo: ${getActiveExecutive().name}`);
     }
 
-    // 6. Time & Sorting Utilities
+    // 6. Time, Date & Sorting Utilities
+    function formatDateDMY(dateStr) {
+      if (!dateStr) return '';
+      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr).trim());
+      if (!match) return String(dateStr);
+      return `${match[3]}/${match[2]}/${match[1]}`;
+    }
+
+    function getDayFromDateStr(dateStr) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+      if (!match) return 1;
+      const d = new Date(+match[1], +match[2] - 1, +match[3]).getDay();
+      return d === 0 ? 7 : d;
+    }
+
+    function addDaysToIsoDate(dateStr, offsetDays) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+      if (!match) return dateStr || '';
+      const dt = new Date(+match[1], +match[2] - 1, +match[3]);
+      dt.setDate(dt.getDate() + offsetDays);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     function toMinutes(timeStr) {
       const match = /^(\d\d):(\d\d)$/.exec(timeStr || '');
       if (!match) return NaN;
@@ -1956,7 +2070,13 @@
     }
 
     function sortActivities(items) {
-      return [...items].sort((a, b) => +a.day - +b.day || toMinutes(a.start) - toMinutes(b.start) || a.title.localeCompare(b.title));
+      return [...items].sort((a, b) => {
+        const da = a.date || '';
+        const dbDate = b.date || '';
+        if (da && dbDate && da !== dbDate) return da.localeCompare(dbDate);
+        if (da !== dbDate) return da ? -1 : 1;
+        return (+a.day - +b.day) || (toMinutes(a.start) - toMinutes(b.start)) || a.title.localeCompare(b.title);
+      });
     }
 
     function getPillarClass(pillar) {
@@ -1973,22 +2093,29 @@
     // 7. Schedule Validation & Collision Detection
     function validateSchedule(items) {
       const conflicts = [];
-      for (let day = 1; day <= 5; day++) {
-        const dayItems = sortActivities(items.filter(a => +a.day === day));
+      const groups = new Map();
+      for (const item of sortActivities(items)) {
+        const key = item.date || `day_${item.day || 1}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+
+      for (const [key, dayItems] of groups.entries()) {
+        const label = key.startsWith('day_') ? `Día ${key.slice(4)}` : formatDateDMY(key);
         for (let i = 0; i < dayItems.length; i++) {
           const cur = dayItems[i];
           const start = toMinutes(cur.start);
           const end = toMinutes(cur.end);
 
           if (isNaN(start) || isNaN(end) || end <= start) {
-            conflicts.push(`Día ${day}: Horario invertido o inválido en "${cur.title}" (${cur.start} a ${cur.end}).`);
+            conflicts.push(`${label}: Horario invertido o inválido en "${cur.title}" (${cur.start} a ${cur.end}).`);
           }
 
           if (i > 0) {
             const prev = dayItems[i - 1];
             const prevEnd = toMinutes(prev.end);
             if (prevEnd > start) {
-              conflicts.push(`Día ${day}: Cruce detectado entre "${prev.title}" (hasta ${prev.end}) y "${cur.title}" (inicia ${cur.start}).`);
+              conflicts.push(`${label}: Cruce detectado entre "${prev.title}" (hasta ${prev.end}) y "${cur.title}" (inicia ${cur.start}).`);
             }
           }
         }
@@ -2007,7 +2134,7 @@
       $('heroExecRole').textContent = exec.role;
       $('heroExecArea').textContent = exec.area || 'Directivo CUN';
       $('metaEmail').textContent = exec.email || 'correo@cun.edu.co';
-      $('metaDate').textContent = exec.entry_date ? `Ingreso: ${exec.entry_date}` : 'Ruta Activa';
+      $('metaDate').textContent = exec.entry_date ? `Ingreso: ${formatDateDMY(exec.entry_date)}` : 'Ruta Activa';
 
       // Print info
       $('printExecName').textContent = exec.name;
@@ -2038,16 +2165,12 @@
       $('statDoing').textContent = doing;
       $('statPending').textContent = pending;
 
-      // Render Stage Pills (Días)
-      renderStages(items);
-
       // Filter Items
       const search = $('searchInput').value.trim().toLowerCase();
       const stFilter = $('filterStatus').value;
       const plFilter = $('filterPillar').value;
 
       const filtered = sortActivities(items).filter(a => {
-        if (selectedDay !== 0 && +a.day !== selectedDay) return false;
         if (stFilter !== 'all' && a.status !== stFilter) return false;
         if (plFilter !== 'all' && a.pillar !== plFilter) return false;
         if (search) {
@@ -2058,64 +2181,17 @@
       });
 
       $('resultsCount').textContent = `${filtered.length} actividad${filtered.length === 1 ? '' : 'es'} visible${filtered.length === 1 ? '' : 's'}`;
-      $('viewHeading').textContent = selectedDay === 0 ? 'Agenda Completa' : `Día ${selectedDay} &bull; ${DAYS_CONFIG[selectedDay]?.label || ''}`;
-      $('viewSubheading').textContent = selectedDay === 0 ? 'Todas las sesiones de la ruta estratégica' : (DAYS_CONFIG[selectedDay]?.desc || '');
+      $('viewHeading').textContent = 'Agenda Completa';
+      $('viewSubheading').textContent = 'Todas las sesiones estratégicas';
 
-      // Render Active View
-      if (activeView === 'timeline') {
-        renderTimeline(filtered);
-      } else if (activeView === 'kanban') {
+      // Always keep Timeline updated (also used for Print) and render Kanban if active
+      renderTimeline(filtered);
+      if (activeView === 'kanban') {
         renderKanban(filtered);
-      } else if (activeView === 'weekly') {
-        renderWeekly(items);
       }
 
       // Render Validation
       renderValidation(items);
-    }
-
-    // Render Stage Cards
-    function renderStages(items) {
-      const container = $('stagesContainer');
-      const maxDay = Math.max(4, ...items.map(a => +a.day || 1));
-      let html = `
-        <div class="stage-card ${selectedDay === 0 ? 'active' : ''}" onclick="window.selectDay(0)">
-          <div class="stage-head">
-            <span class="stage-num">TODAS</span>
-            <span class="stage-date-tag">Ruta Global</span>
-          </div>
-          <div class="stage-title">Ver Todo el Recorrido</div>
-          <div class="stage-meta">
-            <span>${items.length} sesiones</span>
-            <span>${items.filter(x => x.status === 'Completado').length} hechas</span>
-          </div>
-        </div>
-      `;
-
-      for (let d = 1; d <= maxDay; d++) {
-        const cfg = DAYS_CONFIG[d] || { name: `Día ${d}`, label: `Día ${d}`, date: `D${d}`, theme: `Fase ${d}` };
-        const dItems = items.filter(a => +a.day === d);
-        const dDone = dItems.filter(a => a.status === 'Completado').length;
-        const dPct = dItems.length ? Math.round((dDone / dItems.length) * 100) : 0;
-
-        html += `
-          <div class="stage-card ${selectedDay === d ? 'active' : ''}" onclick="window.selectDay(${d})">
-            <div class="stage-head">
-              <span class="stage-num">0${d}</span>
-              <span class="stage-date-tag">${cfg.date}</span>
-            </div>
-            <div class="stage-title">${cfg.theme}</div>
-            <div class="stage-meta">
-              <span>${dDone}/${dItems.length} finalizadas</span>
-              <strong>${dPct}%</strong>
-            </div>
-            <div class="stage-progress">
-              <div class="stage-progress-fill" style="width: ${dPct}%;"></div>
-            </div>
-          </div>
-        `;
-      }
-      container.innerHTML = html;
     }
 
     // Render Timeline View
@@ -2126,7 +2202,7 @@
           <div style="background:#fff; border:1px dashed var(--border-color); border-radius:12px; padding:40px; text-align:center; color:var(--text-muted);">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:8px;"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
             <p style="font-weight:700; font-size:15px;">No se encontraron actividades con los filtros actuales.</p>
-            <button class="btn btn-lime btn-sm" style="margin-top:12px;" onclick="window.openActivityModal()">+ Crear una Actividad</button>
+            ${!isGuestMode ? `<button class="btn btn-lime btn-sm" style="margin-top:12px;" onclick="window.openActivityModal()">+ Crear una Actividad</button>` : ''}
           </div>
         `;
         return;
@@ -2137,6 +2213,7 @@
         const pillarClass = getPillarClass(item.pillar);
         const isVirtual = item.modality === 'Virtual';
         const statusClass = `status-${item.status.replace(/\s+/g, '-')}`;
+        const displayDate = item.date ? formatDateDMY(item.date) : `Día ${item.day}`;
 
         return `
           <div class="timeline-item">
@@ -2144,7 +2221,7 @@
               <div class="time-start">${formatTime12h(item.start)}</div>
               <div class="time-end">hasta ${formatTime12h(item.end)}</div>
               ${duration ? `<div style="font-size:11px; color:#007A33; font-weight:700;">⏱️ ${duration}</div>` : ''}
-              ${selectedDay === 0 ? `<div class="time-day-badge">Día ${item.day}</div>` : ''}
+              <div class="time-day-badge">${escapeHtml(displayDate)}</div>
             </div>
             <article class="session-card">
               <div class="session-header">
@@ -2207,16 +2284,16 @@
       container.innerHTML = cols.map(c => {
         const colItems = list.filter(a => a.status === c.key);
         return `
-          <div class="kanban-col">
+          <div class="kanban-col" data-status="${c.key}">
             <div class="kanban-col-head" style="color:${c.color};">
               <span>${c.label}</span>
               <span class="badge" style="background:#fff;">${colItems.length}</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:10px;">
               ${colItems.map(item => `
-                <div class="kanban-card">
+                <div class="kanban-card" draggable="${!isGuestMode}" data-id="${item.id}">
                   <div class="kanban-time">
-                    Día ${item.day} &bull; ${formatTime12h(item.start)} - ${formatTime12h(item.end)}
+                    ${escapeHtml(item.date ? formatDateDMY(item.date) : `Día ${item.day}`)} &bull; ${formatTime12h(item.start)} - ${formatTime12h(item.end)}
                   </div>
                   <strong style="font-size:13.5px;">${escapeHtml(item.title)}</strong>
                   <div style="font-size:12px; color:var(--text-muted);">
@@ -2225,38 +2302,11 @@
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
                     <span class="badge ${getPillarClass(item.pillar)}" style="font-size:10px;">${item.pillar}</span>
                     <button class="btn btn-outline btn-sm" style="padding:2px 6px; font-size:11px;" onclick="window.openActivityModal('${item.id}')">
-                      ✏️
+                      ${isGuestMode ? '👁️' : '✏️'}
                     </button>
                   </div>
                 </div>
               `).join('')}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // Render Weekly View
-    function renderWeekly(items) {
-      const container = $('viewWeeklyContent');
-      const days = [1, 2, 3, 4, 5];
-      container.innerHTML = days.map(d => {
-        const cfg = DAYS_CONFIG[d];
-        const dayItems = sortActivities(items.filter(a => +a.day === d));
-        return `
-          <div class="weekly-day-col">
-            <div class="weekly-col-head">
-              <div class="weekly-col-title">${cfg.name}</div>
-              <div class="weekly-col-date">${cfg.date}</div>
-            </div>
-            <div class="weekly-items-list">
-              ${dayItems.length ? dayItems.map(it => `
-                <div class="weekly-mini-card" onclick="window.openActivityModal('${it.id}')" style="cursor:pointer;" title="Click para editar">
-                  <strong>${formatTime12h(it.start)} - ${formatTime12h(it.end)}</strong>
-                  <div style="margin-top:2px;">${escapeHtml(it.title)}</div>
-                  <div style="margin-top:4px; font-size:10px; color:var(--text-muted);">${it.status}</div>
-                </div>
-              `).join('') : '<div style="color:#8ba093; text-align:center; padding:20px; font-size:12px;">Sin actividades</div>'}
             </div>
           </div>
         `;
@@ -2291,9 +2341,10 @@
     };
 
     window.updateActivityStatus = async (id, newStatus) => {
+      if (isGuestMode) return;
       const exec = getActiveExecutive();
       const item = exec.items.find(x => x.id === id);
-      if (item) {
+      if (item && item.status !== newStatus) {
         item.status = newStatus;
         saveLocal();
         render();
@@ -2312,8 +2363,7 @@
       $('btnDeleteAct').classList.toggle('hidden', !item);
 
       $('actId').value = id || '';
-      $('actDay').value = item ? item.day : (selectedDay || 1);
-      $('actDate').value = item ? item.date : (DAYS_CONFIG[selectedDay || 1]?.date ? '2026-10-19' : '');
+      $('actDate').value = item ? (item.date || '') : (exec.entry_date || '2026-10-19');
       $('actStart').value = item ? item.start : '08:00';
       $('actEnd').value = item ? item.end : '09:00';
       $('actTitle').value = item ? item.title : '';
@@ -2363,10 +2413,11 @@
       }
 
       const wasEditing = !!editingActivityId;
+      const dateVal = $('actDate').value;
       const actData = {
         id: editingActivityId || ('act_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
-        day: +$('actDay').value,
-        date: $('actDate').value,
+        day: getDayFromDateStr(dateVal),
+        date: dateVal,
         start,
         end,
         title: $('actTitle').value.trim(),
@@ -2461,11 +2512,11 @@
           }));
         } else if (template === 'semana_estrategica') {
           initialItems = [
-            { id: `act_${newId}_1`, day: 1, date: entry_date, start: '08:00', end: '09:30', title: 'Comité de Alineación Semanal', owner: name, modality: 'Presencial', pillar: 'Gobernanza y Operaciones', status: 'Pendiente', detail: 'Revisión de prioridades de la semana.', note: '' },
-            { id: `act_${newId}_2`, day: 2, date: entry_date, start: '10:00', end: '11:30', title: 'Mesa Técnica con TI y Transformación', owner: 'Tecnología · Yeison Oyola', modality: 'Virtual', pillar: 'Tecnología y Transformación', status: 'Pendiente', detail: 'Herramientas institucionales y automatización.', note: '' },
-            { id: `act_${newId}_3`, day: 3, date: entry_date, start: '14:00', end: '16:00', title: 'Comité de Capital Social y Cultura', owner: 'Identidad CUN · Paula Osorio', modality: 'Presencial', pillar: 'Identidad y Cultura', status: 'Pendiente', detail: 'Seguimiento a planes de bienestar y clima.', note: '' },
-            { id: `act_${newId}_4`, day: 4, date: entry_date, start: '09:00', end: '11:00', title: 'Reunión con Vicerrectorías', owner: name, modality: 'Presencial', pillar: 'Producto Académico', status: 'Pendiente', detail: 'Articulación de metas operativas.', note: '' },
-            { id: `act_${newId}_5`, day: 5, date: entry_date, start: '15:00', end: '16:30', title: 'Cierre Semanal y Evaluación de OKRs', owner: name, modality: 'Presencial', pillar: 'Gobernanza y Operaciones', status: 'Pendiente', detail: 'Balance de compromisos alcanzados.', note: '' }
+            { id: `act_${newId}_1`, day: 1, date: addDaysToIsoDate(entry_date, 0), start: '08:00', end: '09:30', title: 'Comité de Alineación Semanal', owner: name, modality: 'Presencial', pillar: 'Gobernanza y Operaciones', status: 'Pendiente', detail: 'Revisión de prioridades de la semana.', note: '' },
+            { id: `act_${newId}_2`, day: 2, date: addDaysToIsoDate(entry_date, 1), start: '10:00', end: '11:30', title: 'Mesa Técnica con TI y Transformación', owner: 'Tecnología · Yeison Oyola', modality: 'Virtual', pillar: 'Tecnología y Transformación', status: 'Pendiente', detail: 'Herramientas institucionales y automatización.', note: '' },
+            { id: `act_${newId}_3`, day: 3, date: addDaysToIsoDate(entry_date, 2), start: '14:00', end: '16:00', title: 'Comité de Capital Social y Cultura', owner: 'Identidad CUN · Paula Osorio', modality: 'Presencial', pillar: 'Identidad y Cultura', status: 'Pendiente', detail: 'Seguimiento a planes de bienestar y clima.', note: '' },
+            { id: `act_${newId}_4`, day: 4, date: addDaysToIsoDate(entry_date, 3), start: '09:00', end: '11:00', title: 'Reunión con Vicerrectorías', owner: name, modality: 'Presencial', pillar: 'Producto Académico', status: 'Pendiente', detail: 'Articulación de metas operativas.', note: '' },
+            { id: `act_${newId}_5`, day: 5, date: addDaysToIsoDate(entry_date, 4), start: '15:00', end: '16:30', title: 'Cierre Semanal y Evaluación de OKRs', owner: name, modality: 'Presencial', pillar: 'Gobernanza y Operaciones', status: 'Pendiente', detail: 'Balance de compromisos alcanzados.', note: '' }
           ];
         }
 
@@ -2611,7 +2662,7 @@
       const items = sortActivities(exec.items || []);
       const headers = ['Dia', 'Fecha', 'Inicio', 'Fin', 'Actividad', 'Facilitador', 'Modalidad', 'Eje CUN', 'Estado', 'Enlace', 'Detalle', 'Notas'];
       const rows = items.map(a => [
-        a.day, a.date, a.start, a.end, a.title, a.owner, a.modality, a.pillar, a.status, a.meeting_link, a.detail, a.note
+        a.day, formatDateDMY(a.date), a.start, a.end, a.title, a.owner, a.modality, a.pillar, a.status, a.meeting_link, a.detail, a.note
       ]);
       const csvContent = '\uFEFF' + [headers, ...rows].map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
@@ -2727,11 +2778,12 @@ CREATE POLICY "Acceso publico eliminacion agenda" ON public.agenda_items FOR DEL
       });
 
       $('btnNewActivity').addEventListener('click', () => window.openActivityModal(null));
-      $('btnToolsModal').addEventListener('click', () => $('modalTools').showModal());
-      $('cloudStatusBtn').addEventListener('click', () => $('modalTools').showModal());
+      if ($('btnToolsModal')) {
+        $('btnToolsModal').addEventListener('click', () => $('modalTools').showModal());
+      }
 
       // View Tabs
-      const tabs = [$('tabTimeline'), $('tabKanban'), $('tabWeekly')];
+      const tabs = [$('tabTimeline'), $('tabKanban')].filter(Boolean);
       tabs.forEach(t => {
         t.addEventListener('click', () => {
           tabs.forEach(x => x.classList.remove('active'));
@@ -2740,10 +2792,64 @@ CREATE POLICY "Acceso publico eliminacion agenda" ON public.agenda_items FOR DEL
 
           $('viewTimelineContent').style.display = activeView === 'timeline' ? 'flex' : 'none';
           $('viewKanbanContent').style.display = activeView === 'kanban' ? 'grid' : 'none';
-          $('viewWeeklyContent').style.display = activeView === 'weekly' ? 'grid' : 'none';
 
           render();
         });
+      });
+
+      // Kanban Drag-and-Drop between status columns
+      const kanbanBoard = $('viewKanbanContent');
+      kanbanBoard.addEventListener('dragstart', e => {
+        if (isGuestMode) {
+          e.preventDefault();
+          return;
+        }
+        const card = e.target.closest('.kanban-card');
+        if (!card) return;
+        draggedActivityId = card.dataset.id;
+        card.classList.add('dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', draggedActivityId);
+        }
+      });
+
+      kanbanBoard.addEventListener('dragend', e => {
+        const card = e.target.closest('.kanban-card');
+        if (card) card.classList.remove('dragging');
+        kanbanBoard.querySelectorAll('.kanban-col.drag-over').forEach(col => col.classList.remove('drag-over'));
+        draggedActivityId = null;
+      });
+
+      kanbanBoard.addEventListener('dragover', e => {
+        if (isGuestMode) return;
+        const col = e.target.closest('.kanban-col');
+        if (!col) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        col.classList.add('drag-over');
+      });
+
+      kanbanBoard.addEventListener('dragleave', e => {
+        const col = e.target.closest('.kanban-col');
+        if (!col) return;
+        if (!col.contains(e.relatedTarget)) {
+          col.classList.remove('drag-over');
+        }
+      });
+
+      kanbanBoard.addEventListener('drop', e => {
+        if (isGuestMode) return;
+        const col = e.target.closest('.kanban-col');
+        if (!col) return;
+        e.preventDefault();
+        col.classList.remove('drag-over');
+        const newStatus = col.dataset.status;
+        const actId = draggedActivityId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+        draggedActivityId = null;
+        if (actId && newStatus) {
+          window.updateActivityStatus(actId, newStatus);
+        }
       });
 
       // Filters & Search
@@ -2798,14 +2904,18 @@ CREATE POLICY "Acceso publico eliminacion agenda" ON public.agenda_items FOR DEL
       
       // Share Modal Handlers
       if ($('btnShareExec')) {
-        $('btnShareExec').addEventListener('click', () => {
+        $('btnShareExec').addEventListener('click', async () => {
           const exec = getActiveExecutive();
           $('shareExecName').textContent = exec.name;
-          const baseUrl = window.location.href.split('?')[0];
+          const baseUrl = window.location.href.split('#')[0].split('?')[0];
           const shareUrl = `${baseUrl}?exec=${encodeURIComponent(exec.id)}&view=guest`;
           $('shareUrlInput').value = shareUrl;
           $('sharePreviewLink').href = shareUrl;
           $('modalShare').showModal();
+          const synced = await syncToCloud(false);
+          if (!synced) {
+            showToast('Aviso: no se pudo sincronizar con Supabase; el enlace podría no cargar en otro dispositivo.');
+          }
         });
       }
       if ($('btnCopyShareUrl')) {
@@ -2836,13 +2946,33 @@ CREATE POLICY "Acceso publico eliminacion agenda" ON public.agenda_items FOR DEL
     }
 
     // 12. App Initialization
-    loadState();
-    checkUrlParams();
-    setupEvents();
-    render();
-    checkCloudConnection().then(() => {
+    (async function initApp() {
+      parseUrlParams();
+      loadState();
+      setupEvents();
+
+      if (requestedExecParam) {
+        const matchedLocally = applyRequestedExecutiveLocally();
+        if (matchedLocally) {
+          render();
+        } else {
+          renderSharePendingOrError('Cargando agenda compartida...', 'Conectando con Supabase para cargar la agenda del directivo');
+        }
+      } else {
+        render();
+      }
+
+      await checkCloudConnection();
+      if (requestedExecParam && !lockedExecutiveId) {
+        const matchedAfter = applyRequestedExecutiveLocally();
+        if (matchedAfter) {
+          render();
+        } else if (!isCloudConnected) {
+          renderSharePendingOrError('No se pudo conectar con Supabase', 'Verifica tu conexión a internet e intenta abrir nuevamente el enlace compartido.');
+        }
+      }
       startRealtimeSync();
-    });
+    })();
 
   })();
   </script>
