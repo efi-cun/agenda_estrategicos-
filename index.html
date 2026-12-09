@@ -1579,6 +1579,7 @@
     const SUPABASE_ANON = 'sb_publishable_E4dFAFEo4tR1RYQyypW76g_ildFc_6L';
     let supabaseClient = null;
     let isCloudConnected = false;
+    let isPushingToCloud = false;
 
     if (window.supabase) {
       try {
@@ -1643,25 +1644,31 @@
       }
     }
 
-    async function checkCloudConnection() {
+    async function testCloudConnection() {
       if (!supabaseClient) {
         updateCloudStatus(false, 'Modo Local');
-        return;
+        return false;
       }
       try {
-        const { data, error } = await supabaseClient.from('executives').select('id').limit(1);
+        const { error } = await supabaseClient.from('executives').select('id').limit(1);
         if (error) {
           console.log('Supabase check error (tables might need creation):', error.message);
           updateCloudStatus(false, 'Modo Local (Tablas pendientes)');
-        } else {
-          isCloudConnected = true;
-          updateCloudStatus(true, 'Supabase Conectado');
-          // If connected, sync down if needed
-          await syncFromCloud();
+          return false;
         }
+        updateCloudStatus(true, 'Supabase Conectado');
+        return true;
       } catch (err) {
         console.warn('Network or Supabase error:', err);
         updateCloudStatus(false, 'Modo Local');
+        return false;
+      }
+    }
+
+    async function checkCloudConnection() {
+      const ok = await testCloudConnection();
+      if (ok && !isPushingToCloud) {
+        await syncFromCloud();
       }
     }
 
@@ -1677,32 +1684,47 @@
       }
     }
 
-    async function syncToCloud() {
-      if (!supabaseClient || !isCloudConnected) {
-        showToast('Guardado localmente en tu navegador');
-        return;
+    async function syncToCloud(showToastFeedback = true) {
+      if (!supabaseClient) {
+        if (showToastFeedback) showToast('Guardado localmente en tu navegador');
+        return false;
       }
-      try {
-        // Upsert executives
-        for (const exec of db.executives) {
-          await supabaseClient.from('executives').upsert({
-            id: exec.id,
-            name: exec.name,
-            role: exec.role,
-            area: exec.area,
-            email: exec.email,
-            avatar: exec.avatar,
-            color: exec.color,
-            entry_date: exec.entry_date
-          });
+      if (!isCloudConnected) {
+        const ok = await testCloudConnection();
+        if (!ok) {
+          if (showToastFeedback) showToast('Guardado localmente en tu navegador');
+          return false;
+        }
+      }
 
-          // Upsert items
-          for (const it of exec.items) {
-            await supabaseClient.from('agenda_items').upsert({
+      isPushingToCloud = true;
+      try {
+        const execRows = db.executives.map(exec => ({
+          id: exec.id,
+          name: exec.name,
+          role: exec.role,
+          area: exec.area || '',
+          email: exec.email || '',
+          avatar: exec.avatar || (exec.name || 'EJ').substring(0, 2).toUpperCase(),
+          color: exec.color || '#007A33',
+          entry_date: exec.entry_date || null
+        }));
+
+        if (execRows.length) {
+          const { error: execError } = await supabaseClient
+            .from('executives')
+            .upsert(execRows, { onConflict: 'id' });
+          if (execError) throw execError;
+        }
+
+        const itemRows = [];
+        for (const exec of db.executives) {
+          for (const it of (exec.items || [])) {
+            itemRows.push({
               id: it.id,
               executive_id: exec.id,
-              day: it.day,
-              date: it.date,
+              day: +it.day || 1,
+              date: it.date || null,
               start_time: it.start,
               end_time: it.end,
               title: it.title,
@@ -1716,19 +1738,67 @@
             });
           }
         }
-        showToast('Sincronizado en Supabase y guardado localmente');
+
+        if (itemRows.length) {
+          const { error: itemError } = await supabaseClient
+            .from('agenda_items')
+            .upsert(itemRows, { onConflict: 'id' });
+          if (itemError) throw itemError;
+        }
+
+        updateCloudStatus(true, 'Supabase Conectado');
+        if (showToastFeedback) {
+          showToast('Sincronizado en Supabase y guardado localmente');
+        }
+        return true;
       } catch (e) {
         console.error('Error syncing to cloud:', e);
-        showToast('Guardado local (Error al sincronizar con la nube)');
+        if (showToastFeedback) {
+          showToast('Guardado local (Error al sincronizar con la nube)');
+        }
+        return false;
+      } finally {
+        isPushingToCloud = false;
+      }
+    }
+
+    async function deleteExecutiveFromCloud(execId) {
+      if (!supabaseClient || !isCloudConnected) return;
+      isPushingToCloud = true;
+      try {
+        const { error } = await supabaseClient.from('executives').delete().eq('id', execId);
+        if (error) throw error;
+      } catch (e) {
+        console.error('Error deleting executive from cloud:', e);
+      } finally {
+        isPushingToCloud = false;
+      }
+    }
+
+    async function deleteActivityFromCloud(actId) {
+      if (!supabaseClient || !isCloudConnected) return;
+      isPushingToCloud = true;
+      try {
+        const { error } = await supabaseClient.from('agenda_items').delete().eq('id', actId);
+        if (error) throw error;
+      } catch (e) {
+        console.error('Error deleting activity from cloud:', e);
+      } finally {
+        isPushingToCloud = false;
       }
     }
 
     async function syncFromCloud() {
-      if (!supabaseClient || !isCloudConnected) return;
+      if (!supabaseClient || !isCloudConnected || isPushingToCloud) return;
       try {
-        const { data: execRows, error: e1 } = await supabaseClient.from('executives').select('*');
-        const { data: itemRows, error: e2 } = await supabaseClient.from('agenda_items').select('*');
-        if (e1 || e2 || !execRows || !execRows.length) return;
+        const { data: execRows, error: e1 } = await supabaseClient
+          .from('executives')
+          .select('*')
+          .order('created_at', { ascending: true });
+        const { data: itemRows, error: e2 } = await supabaseClient
+          .from('agenda_items')
+          .select('*');
+        if (e1 || e2 || !execRows || !execRows.length || isPushingToCloud) return;
 
         // Reconstruct database from cloud
         const cloudExecs = execRows.map(er => {
@@ -2220,15 +2290,15 @@
       render();
     };
 
-    window.updateActivityStatus = (id, newStatus) => {
+    window.updateActivityStatus = async (id, newStatus) => {
       const exec = getActiveExecutive();
       const item = exec.items.find(x => x.id === id);
       if (item) {
         item.status = newStatus;
         saveLocal();
-        syncToCloud();
         render();
-        showToast('Estado actualizado correctamente');
+        const synced = await syncToCloud(false);
+        showToast(synced ? 'Estado actualizado y guardado en Supabase' : 'Estado actualizado localmente');
       }
     };
 
@@ -2269,18 +2339,18 @@
       $('modalActivity').showModal();
     };
 
-    window.deleteActivity = (id) => {
+    window.deleteActivity = async (id) => {
       if (confirm('¿Deseas eliminar esta actividad de la agenda?')) {
         const exec = getActiveExecutive();
         exec.items = exec.items.filter(x => x.id !== id);
         saveLocal();
-        syncToCloud();
         render();
+        await deleteActivityFromCloud(id);
         showToast('Actividad eliminada de la agenda');
       }
     };
 
-    $('formActivity').addEventListener('submit', e => {
+    $('formActivity').addEventListener('submit', async e => {
       e.preventDefault();
       const exec = getActiveExecutive();
       const start = $('actStart').value;
@@ -2292,6 +2362,7 @@
         return;
       }
 
+      const wasEditing = !!editingActivityId;
       const actData = {
         id: editingActivityId || ('act_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
         day: +$('actDay').value,
@@ -2316,10 +2387,14 @@
       }
 
       saveLocal();
-      syncToCloud();
       $('modalActivity').close();
       render();
-      showToast(editingActivityId ? 'Actividad actualizada' : 'Nueva actividad creada');
+      const synced = await syncToCloud(false);
+      if (synced) {
+        showToast(wasEditing ? 'Actividad actualizada en Supabase' : 'Nueva actividad guardada en Supabase');
+      } else {
+        showToast(wasEditing ? 'Actividad actualizada localmente' : 'Nueva actividad guardada localmente');
+      }
     });
 
     $('btnDeleteAct').addEventListener('click', () => {
@@ -2348,7 +2423,7 @@
       $('modalExecutive').showModal();
     };
 
-    $('formExecutive').addEventListener('submit', e => {
+    $('formExecutive').addEventListener('submit', async e => {
       e.preventDefault();
       const name = $('execName').value.trim();
       const role = $('execRole').value.trim();
@@ -2356,6 +2431,8 @@
       const email = $('execEmail').value.trim();
       const entry_date = $('execEntryDate').value;
       const template = $('execTemplate').value;
+      const wasEditing = !!editingExecutiveId;
+      const initials = name.split(/\s+/).filter(Boolean).map(p => p[0]).join('').substring(0, 2).toUpperCase() || 'EJ';
 
       if (editingExecutiveId) {
         const exec = db.executives.find(x => x.id === editingExecutiveId);
@@ -2365,7 +2442,7 @@
           exec.area = area;
           exec.email = email;
           exec.entry_date = entry_date;
-          exec.avatar = name.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase();
+          exec.avatar = initials;
         }
       } else {
         // New Executive
@@ -2373,8 +2450,10 @@
         let initialItems = [];
 
         if (template === 'onboarding_directivo') {
-          // Clone Ana Maria Rey items template
-          const baseTemplate = db.executives[0]?.items || [];
+          // Clone Ana Maria Rey 17-block onboarding template (fallback to seed if needed)
+          const seedDb = JSON.parse($('cun-seed-data').textContent);
+          const baseExec = db.executives.find(x => x.id === 'exec_ana_rey') || seedDb.executives[0];
+          const baseTemplate = baseExec?.items || [];
           initialItems = baseTemplate.map((item, idx) => ({
             ...item,
             id: `act_${newId}_${idx + 1}`,
@@ -2396,7 +2475,7 @@
           role,
           area,
           email,
-          avatar: name.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase(),
+          avatar: initials,
           color: '#007A33',
           entry_date,
           items: initialItems
@@ -2407,22 +2486,27 @@
       }
 
       saveLocal();
-      syncToCloud();
       $('modalExecutive').close();
       render();
-      showToast(editingExecutiveId ? 'Perfil actualizado' : `Directivo ${name} creado con éxito`);
+      const synced = await syncToCloud(false);
+      if (synced) {
+        showToast(wasEditing ? 'Perfil actualizado en Supabase' : `Directivo ${name} creado y guardado en Supabase`);
+      } else {
+        showToast(wasEditing ? 'Perfil actualizado localmente' : `Directivo ${name} creado localmente`);
+      }
     });
 
-    $('btnDeleteExec').addEventListener('click', () => {
+    $('btnDeleteExec').addEventListener('click', async () => {
       if (editingExecutiveId && db.executives.length > 1) {
         const target = db.executives.find(x => x.id === editingExecutiveId);
         if (confirm(`¿Estás seguro de eliminar al directivo "${target.name}"? Se eliminará toda su agenda asociada.`)) {
-          db.executives = db.executives.filter(x => x.id !== editingExecutiveId);
+          const deletedId = editingExecutiveId;
+          db.executives = db.executives.filter(x => x.id !== deletedId);
           db.activeExecutiveId = db.executives[0].id;
           saveLocal();
-          syncToCloud();
           $('modalExecutive').close();
           render();
+          await deleteExecutiveFromCloud(deletedId);
           showToast(`Directivo ${target.name} eliminado`);
         }
       }
@@ -2746,8 +2830,8 @@ CREATE POLICY "Acceso publico eliminacion agenda" ON public.agenda_items FOR DEL
 
       $('btnSyncCloud').addEventListener('click', async () => {
         showToast('Sincronizando con Supabase...');
-        await checkCloudConnection();
-        await syncToCloud();
+        await testCloudConnection();
+        await syncToCloud(true);
       });
     }
 
