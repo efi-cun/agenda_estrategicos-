@@ -648,6 +648,7 @@
 
     .badge-presencial { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
     .badge-virtual { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-na { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 
     /* Status Selectors */
     .status-select {
@@ -663,6 +664,7 @@
     .status-En-ejecución { background: #fef3c7; color: #b45309; border-color: #fde68a; }
     .status-Pendiente { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
     .status-Reprogramado { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .status-No-aplica { background: #f3f4f6; color: #6b7280; border-color: #d1d5db; }
 
     .session-detail {
       color: #3e5248;
@@ -710,7 +712,7 @@
     /* VIEW 2: Kanban Board */
     .kanban-board {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 16px;
       align-items: start;
     }
@@ -1241,6 +1243,7 @@
           <option value="En ejecución">En ejecución</option>
           <option value="Pendiente">Pendiente</option>
           <option value="Reprogramado">Reprogramado</option>
+          <option value="No aplica">No aplica</option>
         </select>
 
         <select id="filterPillar" class="filter-select">
@@ -1250,6 +1253,7 @@
           <option value="Producto Académico">Producto Académico</option>
           <option value="Capital Social">Capital Social</option>
           <option value="Gobernanza y Operaciones">Gobernanza y Operaciones</option>
+          <option value="No aplica">No aplica</option>
         </select>
       </div>
     </section>
@@ -1348,6 +1352,7 @@
           <select id="actModality">
             <option value="Presencial">Presencial (Sede CUN)</option>
             <option value="Virtual">Virtual (Meet / Teams)</option>
+            <option value="No aplica">No aplica</option>
           </select>
         </div>
         <div class="form-group">
@@ -1358,6 +1363,7 @@
             <option value="Producto Académico">Producto Académico</option>
             <option value="Capital Social">Capital Social</option>
             <option value="Gobernanza y Operaciones">Gobernanza y Operaciones</option>
+            <option value="No aplica">No aplica</option>
           </select>
         </div>
         <div class="form-group form-full">
@@ -1371,6 +1377,7 @@
             <option value="En ejecución">En ejecución</option>
             <option value="Completado">Completado</option>
             <option value="Reprogramado">Reprogramado</option>
+            <option value="No aplica">No aplica</option>
           </select>
         </div>
         <div class="form-group form-full">
@@ -1425,6 +1432,7 @@
             <option value="onboarding_directivo">Plantilla: Ruta Onboarding Directivo CUN (4 días, 17 bloques)</option>
             <option value="semana_estrategica">Plantilla: Semana Estratégica Regular (5 días)</option>
             <option value="en_blanco">Agenda en Blanco (Personalizada)</option>
+            <option value="no_aplica">No aplica</option>
           </select>
         </div>
       </div>
@@ -1611,18 +1619,18 @@
 
     const MEETING_WITH_DIRECTORY = [
       { id: '52110827', name: 'SONIA MARITZA SERRANO ROJAS', cargo: 'LIDER DE VENTAS NACIONAL', area: 'VICERRECTORIA EXPERIENCIA' },
-      { id: '52697919', name: 'ANGELA LYULIETH BERNAL MARTINEZ', cargo: '', area: '' },
+      { id: '52697919', name: 'ANGELA LYULIETH BERNAL MARTINEZ', cargo: 'DIRECTORA DE INVESTIGACIONES', area: 'INNOVACIÓN E INVESTIGACIÓN' },
       { id: '80017973', name: 'VICTOR ANDRES SANCHEZ URBANO', cargo: 'DIRECTOR CAPITAL SOCIAL', area: 'CAPITAL SOCIAL' },
       { id: '1016032775', name: 'JULIO CESAR LUNA BRAVO', cargo: 'DIRECTOR DE CONTACT CENTER', area: 'CONTACT CENTER' },
       { id: '80772910', name: 'ANDRES FELIPE GIRALDO QUICENO', cargo: 'DIRECTOR DE INNOVACION', area: 'INNOVACION E INVESTIGACION' },
-      { id: '80026004', name: 'JUAN CARLOS FORERO GONZALEZ', cargo: '', area: '' },
+      { id: '80026004', name: 'JUAN CARLOS FORERO GONZALEZ', cargo: 'DIRECTOR DE SERVICIOS DE INFORMACIÓN', area: 'SERVICIOS DIGITALES' },
       { id: '1031145752', name: 'IRON ALEXANDER FUENTES RODRIGUEZ', cargo: 'DOCENTE ASIS/N/MT/EMPRENDIMIE', area: 'OPERACIONES' },
       { id: '1032363644', name: 'RAFAEL ANDRES RAMIREZ ALVARADO', cargo: 'DIRECTOR NACIONAL ESCUELA DE INGENIERIA', area: 'PRODUCTO ACADEMICO' },
       { id: '52180887', name: 'VIVIANA JIMENEZ ROA', cargo: 'VICERRECTOR DE PRODUCTO ACADEMICO', area: 'PRODUCTO ACADEMICO' },
-      { id: '52839262', name: 'DIANA ALEJANDRA RODRIGUEZ CARDOZO', cargo: '', area: '' },
-      { id: '79980253', name: 'DANIEL ENRIQUE ALGARRA VILLALOBOS', cargo: '', area: '' },
-      { id: '79648533', name: 'JORGE ENRIQUE MURCIA GUTIERREZ', cargo: '', area: '' },
-      { id: '52833644', name: 'AURA MARGARITA SALCEDO MAYORGA', cargo: '', area: '' },
+      { id: '52839262', name: 'DIANA ALEJANDRA RODRIGUEZ CARDOZO', cargo: 'DIRECTORA FINANCIERA', area: 'FINANCIERA' },
+      { id: '79980253', name: 'DANIEL ENRIQUE ALGARRA VILLALOBOS', cargo: 'DIRECTOR DE MERCADEO Y COMUNICACIONES', area: 'DIRECCIÓN DE MERCADEO Y COMUNICACIONES' },
+      { id: '79648533', name: 'JORGE ENRIQUE MURCIA GUTIERREZ', cargo: 'VICERRECTOR EJECUTIVO', area: 'EJECUTIVO' },
+      { id: '52833644', name: 'AURA MARGARITA SALCEDO MAYORGA', cargo: 'DIRECTORA JURÍDICA', area: 'SECRETARÍA GENERAL' },
       { id: '1026252266', name: 'LADY ALEJANDRA PORRAS ALARCON', cargo: 'ARTICULADOR ESTRATEGICO DE PLANEACION', area: 'PLANEACION Y GESTION' },
       { id: '39628450', name: 'CLAUDIA LILIANA ORTEGA ARIZA', cargo: 'DIRECTOR NACIONAL ESCUELA DE TRANSFO EM', area: 'PRODUCTO ACADEMICO' },
       { id: '1015413438', name: 'ARLETTE GISELLE VARGAS MENDOZA', cargo: 'DIRECTOR DE CALIDAD INSTITUCIONAL', area: 'PRODUCTO ACADEMICO' },
@@ -1633,10 +1641,12 @@
       { id: '1090428517', name: 'ADRIANA GRACIELA GONZALEZ RIVERA', cargo: 'DIRECTOR NAC ESC CIENCIAS SOC JURI Y GOB', area: 'PRODUCTO ACADEMICO' },
       { id: '80187770', name: 'YOHANY ANDRES HERNANDEZ VELANDIA', cargo: 'DIRECTOR NACIONAL ESC SALUD Y BIENESTAR', area: 'PRODUCTO ACADEMICO' },
       { id: '1014227769', name: 'SANDRA MILENA MONTAÑA MORALES', cargo: 'DIRECTOR DE CURRICULO', area: 'PRODUCTO ACADEMICO' },
-      { id: '1010205786', name: 'CLAUDIA VIVIANA DELGADO TARQUINO', cargo: '', area: '' },
+      { id: '1010205786', name: 'CLAUDIA VIVIANA DELGADO TARQUINO', cargo: 'DIRECTOR DE ESTUDIANTES', area: 'ESTUDIANTES' },
       { id: '79784098', name: 'LUIS ALEJANDRO VELOZA CUERVO', cargo: 'DIRECTOR NAC ESC DE DISEÑO Y COMUNICACIO', area: 'PRODUCTO ACADEMICO' },
-      { id: '52700214', name: 'ANA MARIA REY MARULANDA', cargo: '', area: '' },
-      { id: '1088314213', name: 'FELIPE PULIDO CANTERO', cargo: '', area: '' }
+      { id: '52700214', name: 'ANA MARIA REY MARULANDA', cargo: 'LÍDER DE CAPITAL SOCIAL', area: 'DIRECCIÓN DE CAPITAL SOCIAL / TALENTO HUMANO' },
+      { id: '1088314213', name: 'FELIPE PULIDO CANTERO', cargo: 'SECRETARIO GENERAL', area: 'SECRETARÍA GENERAL' },
+      { id: 'NA', name: 'No aplica', cargo: '', area: '' },
+      { id: 'NINGUNO', name: 'Ninguno', cargo: '', area: '' }
     ];
 
     function formatMeetingWithLabel(p) {
@@ -2149,6 +2159,7 @@
         case 'Producto Académico': return 'badge-pillar-academico';
         case 'Capital Social': return 'badge-pillar-capital';
         case 'Gobernanza y Operaciones': return 'badge-pillar-operaciones';
+        case 'No aplica': return 'badge-na';
         default: return 'badge-pillar-cultura';
       }
     }
@@ -2275,6 +2286,7 @@
         const duration = calculateDuration(item.start, item.end);
         const pillarClass = getPillarClass(item.pillar);
         const isVirtual = item.modality === 'Virtual';
+        const isNoAplicaMod = item.modality === 'No aplica';
         const statusClass = `status-${item.status.replace(/\s+/g, '-')}`;
         const displayDate = item.date ? formatDateDMY(item.date) : `Día ${item.day}`;
 
@@ -2292,8 +2304,8 @@
                   <div class="session-title">${escapeHtml(item.title)}</div>
                   <div class="session-badges">
                     <span class="badge ${pillarClass}">${item.pillar || 'General'}</span>
-                    <span class="badge ${isVirtual ? 'badge-virtual' : 'badge-presencial'}">
-                      ${isVirtual ? '💻 Virtual' : '🏢 Presencial'}
+                    <span class="badge ${isNoAplicaMod ? 'badge-na' : (isVirtual ? 'badge-virtual' : 'badge-presencial')}">
+                      ${isNoAplicaMod ? '➖ No aplica' : (isVirtual ? '💻 Virtual' : '🏢 Presencial')}
                     </span>
                     ${isVirtual && item.meeting_link ? `
                       <a href="${escapeHtml(item.meeting_link)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:11px;">
@@ -2309,6 +2321,7 @@
                   <option value="En ejecución" ${item.status === 'En ejecución' ? 'selected' : ''}>⚡ En ejecución</option>
                   <option value="Completado" ${item.status === 'Completado' ? 'selected' : ''}>✅ Completado</option>
                   <option value="Reprogramado" ${item.status === 'Reprogramado' ? 'selected' : ''}>🔄 Reprogramado</option>
+                  <option value="No aplica" ${item.status === 'No aplica' ? 'selected' : ''}>➖ No aplica</option>
                 </select>
               </div>
 
@@ -2344,7 +2357,8 @@
         { key: 'Pendiente', label: '⏳ Pendientes', color: '#475569' },
         { key: 'En ejecución', label: '⚡ En Ejecución', color: '#b45309' },
         { key: 'Completado', label: '✅ Completadas', color: '#15803d' },
-        { key: 'Reprogramado', label: '🔄 Reprogramadas', color: '#b91c1c' }
+        { key: 'Reprogramado', label: '🔄 Reprogramadas', color: '#b91c1c' },
+        { key: 'No aplica', label: '➖ No aplica', color: '#6b7280' }
       ];
 
       container.innerHTML = cols.map(c => {
@@ -2446,7 +2460,11 @@
       }
       const person = MEETING_WITH_DIRECTORY.find(p => formatMeetingWithLabel(p) === val);
       if (person) {
-        if (person.cargo || person.area) {
+        if (person.id === 'NA' || person.id === 'NINGUNO') {
+          info.style.display = 'none';
+          info.textContent = '';
+          return;
+        } else if (person.cargo || person.area) {
           info.innerHTML = `<strong>Cargo:</strong> ${escapeHtml(person.cargo || 'No especificado')} &bull; <strong>Área:</strong> ${escapeHtml(person.area || 'No especificada')}`;
         } else {
           info.innerHTML = `<strong>D.I.:</strong> ${escapeHtml(person.id)} &bull; <em>Sin cargo/área registrado en Planta 2021 - 2026</em>`;
