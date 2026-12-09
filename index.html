@@ -1144,7 +1144,7 @@
         <!-- Guest Actions Bar (Shown when in guest/shared mode) -->
         <div id="guestHeaderActions" class="guest-header-actions">
           <span class="guest-badge"><span class="guest-dot pulse-live"></span> En vivo &bull; Vista de Agenda</span>
-          <button class="btn btn-lime btn-sm" id="btnGuestICS">📅 Agregar a mi Outlook / Teams</button>
+          <button class="btn btn-lime btn-sm" id="btnGuestICS" style="display:none;">📅 Agregar a mi Outlook / Teams</button>
         </div>
 
       </div>
@@ -1335,6 +1335,13 @@
         <div class="form-group form-full">
           <label>Facilitador / Responsable</label>
           <input type="text" id="actOwner" placeholder="Ej. Paula Osorio (Identidad CUN)">
+        </div>
+        <div class="form-group form-full">
+          <label>Reunido con</label>
+          <select id="actMeetingWith">
+            <option value="">-- Seleccionar persona --</option>
+          </select>
+          <div id="actMeetingWithInfo" style="margin-top:6px; font-size:12px; color:var(--cun-pine); background:#f0f7f2; border:1px solid var(--border-color); border-radius:8px; padding:7px 11px; display:none;"></div>
         </div>
         <div class="form-group">
           <label>Modalidad</label>
@@ -1602,6 +1609,58 @@
       5: { name: 'Viernes', label: 'Viernes 23 de octubre', date: '23/10/2026', theme: 'Cierre y Planeación', desc: 'Consolidación de acuerdos y próximos pasos' }
     };
 
+    const MEETING_WITH_DIRECTORY = [
+      { id: '52110827', name: 'SONIA MARITZA SERRANO ROJAS', cargo: 'LIDER DE VENTAS NACIONAL', area: 'VICERRECTORIA EXPERIENCIA' },
+      { id: '52697919', name: 'ANGELA LYULIETH BERNAL MARTINEZ', cargo: '', area: '' },
+      { id: '80017973', name: 'VICTOR ANDRES SANCHEZ URBANO', cargo: 'DIRECTOR CAPITAL SOCIAL', area: 'CAPITAL SOCIAL' },
+      { id: '1016032775', name: 'JULIO CESAR LUNA BRAVO', cargo: 'DIRECTOR DE CONTACT CENTER', area: 'CONTACT CENTER' },
+      { id: '80772910', name: 'ANDRES FELIPE GIRALDO QUICENO', cargo: 'DIRECTOR DE INNOVACION', area: 'INNOVACION E INVESTIGACION' },
+      { id: '80026004', name: 'JUAN CARLOS FORERO GONZALEZ', cargo: '', area: '' },
+      { id: '1031145752', name: 'IRON ALEXANDER FUENTES RODRIGUEZ', cargo: 'DOCENTE ASIS/N/MT/EMPRENDIMIE', area: 'OPERACIONES' },
+      { id: '1032363644', name: 'RAFAEL ANDRES RAMIREZ ALVARADO', cargo: 'DIRECTOR NACIONAL ESCUELA DE INGENIERIA', area: 'PRODUCTO ACADEMICO' },
+      { id: '52180887', name: 'VIVIANA JIMENEZ ROA', cargo: 'VICERRECTOR DE PRODUCTO ACADEMICO', area: 'PRODUCTO ACADEMICO' },
+      { id: '52839262', name: 'DIANA ALEJANDRA RODRIGUEZ CARDOZO', cargo: '', area: '' },
+      { id: '79980253', name: 'DANIEL ENRIQUE ALGARRA VILLALOBOS', cargo: '', area: '' },
+      { id: '79648533', name: 'JORGE ENRIQUE MURCIA GUTIERREZ', cargo: '', area: '' },
+      { id: '52833644', name: 'AURA MARGARITA SALCEDO MAYORGA', cargo: '', area: '' },
+      { id: '1026252266', name: 'LADY ALEJANDRA PORRAS ALARCON', cargo: 'ARTICULADOR ESTRATEGICO DE PLANEACION', area: 'PLANEACION Y GESTION' },
+      { id: '39628450', name: 'CLAUDIA LILIANA ORTEGA ARIZA', cargo: 'DIRECTOR NACIONAL ESCUELA DE TRANSFO EM', area: 'PRODUCTO ACADEMICO' },
+      { id: '1015413438', name: 'ARLETTE GISELLE VARGAS MENDOZA', cargo: 'DIRECTOR DE CALIDAD INSTITUCIONAL', area: 'PRODUCTO ACADEMICO' },
+      { id: '1019036109', name: 'SERGIO ESTEBAN INFANTE MORENO', cargo: 'DIRECTOR SERVICIOS DIGITALES', area: 'SERVICIOS DIGITALES' },
+      { id: '1020808096', name: 'VALENTINA CORTES BARROS', cargo: 'DIRECTOR RELACIONAMIENTO EXTERNO', area: 'RELACIONAMIENTO EXTERNO' },
+      { id: '79752805', name: 'JARVEY GONZALEZ ROMERO', cargo: 'VICERRECTOR DE INNOVACION E INVESTIGACIO', area: 'INNOVACION E INVESTIGACION' },
+      { id: '1000222710', name: 'CARLOS ANDRES RINCON ALVARADO', cargo: 'DIRECTOR TRANSF ORGANIZ Y EVOLUC DIGITAL', area: 'MERCADEO Y COMUNICACIONES' },
+      { id: '1090428517', name: 'ADRIANA GRACIELA GONZALEZ RIVERA', cargo: 'DIRECTOR NAC ESC CIENCIAS SOC JURI Y GOB', area: 'PRODUCTO ACADEMICO' },
+      { id: '80187770', name: 'YOHANY ANDRES HERNANDEZ VELANDIA', cargo: 'DIRECTOR NACIONAL ESC SALUD Y BIENESTAR', area: 'PRODUCTO ACADEMICO' },
+      { id: '1014227769', name: 'SANDRA MILENA MONTAÑA MORALES', cargo: 'DIRECTOR DE CURRICULO', area: 'PRODUCTO ACADEMICO' },
+      { id: '1010205786', name: 'CLAUDIA VIVIANA DELGADO TARQUINO', cargo: '', area: '' },
+      { id: '79784098', name: 'LUIS ALEJANDRO VELOZA CUERVO', cargo: 'DIRECTOR NAC ESC DE DISEÑO Y COMUNICACIO', area: 'PRODUCTO ACADEMICO' },
+      { id: '52700214', name: 'ANA MARIA REY MARULANDA', cargo: '', area: '' },
+      { id: '1088314213', name: 'FELIPE PULIDO CANTERO', cargo: '', area: '' }
+    ];
+
+    function formatMeetingWithLabel(p) {
+      if (!p) return '';
+      if (p.cargo && p.area) return `${p.name} — ${p.cargo} (${p.area})`;
+      if (p.cargo) return `${p.name} — ${p.cargo}`;
+      return p.name;
+    }
+
+    function encodeNoteWithMeeting(note, meetingWith) {
+      const cleanNote = String(note || '').replace(/(?:^|\n)Reunido con:\s*[^\n]*/g, '').trim();
+      const mw = String(meetingWith || '').trim();
+      if (!mw) return cleanNote;
+      return cleanNote ? `${cleanNote}\nReunido con: ${mw}` : `Reunido con: ${mw}`;
+    }
+
+    function decodeNoteAndMeeting(rawNote) {
+      const text = String(rawNote || '');
+      const match = text.match(/(?:^|\n)Reunido con:\s*([^\n]+)/);
+      const meeting_with = match ? match[1].trim() : '';
+      const note = text.replace(/(?:^|\n)Reunido con:\s*[^\n]*/g, '').trim();
+      return { note, meeting_with };
+    }
+
     // 3. Application State
     let db = null;
     let selectedDay = 0; // 0 = all
@@ -1769,7 +1828,7 @@
               meeting_link: it.meeting_link || '',
               pillar: it.pillar || 'Identidad y Cultura',
               status: it.status || 'Pendiente',
-              note: it.note || ''
+              note: encodeNoteWithMeeting(it.note, it.meeting_with)
             });
           }
         }
@@ -1839,21 +1898,25 @@
         const cloudExecs = execRows.map(er => {
           const execItems = (itemRows || [])
             .filter(ir => ir.executive_id === er.id)
-            .map(ir => ({
-              id: ir.id,
-              day: ir.day,
-              date: ir.date,
-              start: ir.start_time,
-              end: ir.end_time,
-              title: ir.title,
-              detail: ir.detail,
-              owner: ir.owner,
-              modality: ir.modality,
-              meeting_link: ir.meeting_link,
-              pillar: ir.pillar,
-              status: ir.status,
-              note: ir.note
-            }));
+            .map(ir => {
+              const decoded = decodeNoteAndMeeting(ir.note);
+              return {
+                id: ir.id,
+                day: ir.day,
+                date: ir.date,
+                start: ir.start_time,
+                end: ir.end_time,
+                title: ir.title,
+                detail: ir.detail,
+                owner: ir.owner,
+                modality: ir.modality,
+                meeting_link: ir.meeting_link,
+                pillar: ir.pillar,
+                status: ir.status,
+                note: decoded.note,
+                meeting_with: decoded.meeting_with
+              };
+            });
           return {
             id: er.id,
             name: er.name,
@@ -2174,7 +2237,7 @@
         if (stFilter !== 'all' && a.status !== stFilter) return false;
         if (plFilter !== 'all' && a.pillar !== plFilter) return false;
         if (search) {
-          const hay = [a.title, a.owner, a.detail, a.note, a.meeting_link].join(' ').toLowerCase();
+          const hay = [a.title, a.owner, a.meeting_with, a.detail, a.note, a.meeting_link].join(' ').toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -2253,8 +2316,11 @@
               ${item.note ? `<div class="session-note"><strong>Nota:</strong> ${escapeHtml(item.note)}</div>` : ''}
 
               <div class="session-footer">
-                <div class="session-owner">
-                  👤 ${escapeHtml(item.owner || 'Por asignar')}
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <div class="session-owner">
+                    👤 ${escapeHtml(item.owner || 'Por asignar')}
+                  </div>
+                  ${item.meeting_with ? `<div class="session-owner" style="background:#eff6ff; color:#1e40af;">🤝 Reunido con: ${escapeHtml(item.meeting_with)}</div>` : ''}
                 </div>
                 <div class="session-actions">
                   <button class="btn btn-outline btn-sm" onclick="window.openActivityModal('${item.id}')">
@@ -2299,6 +2365,7 @@
                   <div style="font-size:12px; color:var(--text-muted);">
                     👤 ${escapeHtml(item.owner || 'Sin asignar')}
                   </div>
+                  ${item.meeting_with ? `<div style="font-size:11.5px; color:#1e40af; font-weight:600;">🤝 ${escapeHtml(item.meeting_with)}</div>` : ''}
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
                     <span class="badge ${getPillarClass(item.pillar)}" style="font-size:10px;">${item.pillar}</span>
                     <button class="btn btn-outline btn-sm" style="padding:2px 6px; font-size:11px;" onclick="window.openActivityModal('${item.id}')">
@@ -2353,6 +2420,43 @@
       }
     };
 
+    function populateMeetingWithSelect(selectedValue = '') {
+      const sel = $('actMeetingWith');
+      if (!sel) return;
+      let optionsHtml = '<option value="">-- Seleccionar persona --</option>';
+      optionsHtml += MEETING_WITH_DIRECTORY.map(p => {
+        const label = formatMeetingWithLabel(p);
+        const selAttr = selectedValue === label ? 'selected' : '';
+        return `<option value="${escapeHtml(label)}" data-id="${escapeHtml(p.id)}" ${selAttr}>${escapeHtml(label)}</option>`;
+      }).join('');
+      if (selectedValue && !MEETING_WITH_DIRECTORY.some(p => formatMeetingWithLabel(p) === selectedValue)) {
+        optionsHtml += `<option value="${escapeHtml(selectedValue)}" selected>${escapeHtml(selectedValue)}</option>`;
+      }
+      sel.innerHTML = optionsHtml;
+      updateMeetingWithInfo(selectedValue);
+    }
+
+    function updateMeetingWithInfo(val) {
+      const info = $('actMeetingWithInfo');
+      if (!info) return;
+      if (!val) {
+        info.style.display = 'none';
+        info.textContent = '';
+        return;
+      }
+      const person = MEETING_WITH_DIRECTORY.find(p => formatMeetingWithLabel(p) === val);
+      if (person) {
+        if (person.cargo || person.area) {
+          info.innerHTML = `<strong>Cargo:</strong> ${escapeHtml(person.cargo || 'No especificado')} &bull; <strong>Área:</strong> ${escapeHtml(person.area || 'No especificada')}`;
+        } else {
+          info.innerHTML = `<strong>D.I.:</strong> ${escapeHtml(person.id)} &bull; <em>Sin cargo/área registrado en Planta 2021 - 2026</em>`;
+        }
+      } else {
+        info.textContent = val;
+      }
+      info.style.display = 'block';
+    }
+
     // Activity Modal Handlers
     window.openActivityModal = (id = null) => {
       editingActivityId = id;
@@ -2368,6 +2472,7 @@
       $('actEnd').value = item ? item.end : '09:00';
       $('actTitle').value = item ? item.title : '';
       $('actOwner').value = item ? item.owner : 'Acompañamiento · Identidad CUN · Paula Osorio';
+      populateMeetingWithSelect(item ? (item.meeting_with || '') : '');
       $('actModality').value = item ? (item.modality || 'Presencial') : 'Presencial';
       $('actPillar').value = item ? (item.pillar || 'Identidad y Cultura') : 'Identidad y Cultura';
       $('actMeetingLink').value = item ? (item.meeting_link || '') : '';
@@ -2422,6 +2527,7 @@
         end,
         title: $('actTitle').value.trim(),
         owner: $('actOwner').value.trim(),
+        meeting_with: $('actMeetingWith') ? $('actMeetingWith').value.trim() : '',
         modality: $('actModality').value,
         pillar: $('actPillar').value,
         meeting_link: $('actMeetingLink').value.trim(),
@@ -2660,9 +2766,9 @@
     function downloadCSV() {
       const exec = getActiveExecutive();
       const items = sortActivities(exec.items || []);
-      const headers = ['Dia', 'Fecha', 'Inicio', 'Fin', 'Actividad', 'Facilitador', 'Modalidad', 'Eje CUN', 'Estado', 'Enlace', 'Detalle', 'Notas'];
+      const headers = ['Dia', 'Fecha', 'Inicio', 'Fin', 'Actividad', 'Facilitador', 'Reunido con', 'Modalidad', 'Eje CUN', 'Estado', 'Enlace', 'Detalle', 'Notas'];
       const rows = items.map(a => [
-        a.day, formatDateDMY(a.date), a.start, a.end, a.title, a.owner, a.modality, a.pillar, a.status, a.meeting_link, a.detail, a.note
+        a.day, formatDateDMY(a.date), a.start, a.end, a.title, a.owner, a.meeting_with, a.modality, a.pillar, a.status, a.meeting_link, a.detail, a.note
       ]);
       const csvContent = '\uFEFF' + [headers, ...rows].map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
@@ -2778,6 +2884,9 @@ CREATE POLICY "Acceso publico eliminacion agenda" ON public.agenda_items FOR DEL
       });
 
       $('btnNewActivity').addEventListener('click', () => window.openActivityModal(null));
+      if ($('actMeetingWith')) {
+        $('actMeetingWith').addEventListener('change', e => updateMeetingWithInfo(e.target.value));
+      }
       if ($('btnToolsModal')) {
         $('btnToolsModal').addEventListener('click', () => $('modalTools').showModal());
       }
